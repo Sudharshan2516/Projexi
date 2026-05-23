@@ -23,6 +23,7 @@ import { IdeaDetails } from './pages/IdeaDetails';
 import { Recommendations } from './pages/Recommendations';
 import { Partnerships } from './pages/Partnerships';
 import { AddProduct } from './pages/AddProduct';
+import { SkillMatcher } from './pages/SkillMatcher';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -227,6 +228,19 @@ function App() {
                 <RoleRoute roles={['dealer']}>
                   <Layout>
                     <FindClients />
+                  </Layout>
+                </RoleRoute>
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/skill-match"
+            element={
+              <PrivateRoute>
+                <RoleRoute roles={['entrepreneur']}>
+                  <Layout>
+                    <SkillMatcher />
                   </Layout>
                 </RoleRoute>
               </PrivateRoute>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Package, Plus } from 'lucide-react';
+import {
+  Package, Plus, DollarSign, Users, TrendingUp,
+  ChevronRight, Sparkles, Activity, ShoppingBag, Handshake
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { productsApi, connectionsApi } from '../../lib/api';
 
@@ -16,22 +19,23 @@ export function DealerDashboard() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, [profile]);
+  useEffect(() => { loadDashboardData(); }, [profile]);
 
   const loadDashboardData = async () => {
     if (!profile) return;
-
     try {
       const { products } = await productsApi.getProductsByDealer(profile.id);
-      const { connections } = await connectionsApi.getConnections(profile.id);
-      const acceptedConnections = connections.filter((c) => c.status === 'accepted');
+      let connections = [];
+      try {
+        const data = await connectionsApi.getConnections(profile.id);
+        connections = Array.isArray(data) ? data : (data?.connections || []);
+      } catch {}
+      const acceptedConnections = connections.filter(c => c.status === 'accepted');
 
-      setProducts(products.slice(0, 6));
+      setProducts((products || []).slice(0, 6));
       setStats(prev => ({
         ...prev,
-        totalProducts: products.length,
+        totalProducts: (products || []).length,
         connections: acceptedConnections.length,
       }));
     } catch (error) {
@@ -42,133 +46,146 @@ export function DealerDashboard() {
   };
 
   const statCards = [
-    { label: 'Active Products', value: stats.totalProducts, icon: 'https://cdn.lordicon.com/dxoycpzg.json', color: 'bg-blue-500' },
-    { label: 'Active Deals', value: stats.activeDeals, icon: 'https://cdn.lordicon.com/mrjuyheh.json', color: 'bg-green-500' },
-    { label: 'Total Revenue', value: `$${stats.totalRevenue.toLocaleString()}`, icon: 'https://cdn.lordicon.com/fgxwhgdl.json', color: 'bg-purple-500' },
-    { label: 'Connections', value: stats.connections, icon: 'https://cdn.lordicon.com/mfslghfy.json', color: 'bg-orange-500' },
+    { label: 'Active Products', value: stats.totalProducts, icon: Package, color: 'from-amber-500 to-orange-600', glow: 'rgba(245,158,11,0.3)' },
+    { label: 'Active Deals', value: stats.activeDeals, icon: TrendingUp, color: 'from-green-500 to-teal-600', glow: 'rgba(16,185,129,0.3)' },
+    { label: 'Total Revenue', value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, color: 'from-cyan-500 to-blue-600', glow: 'rgba(6,182,212,0.3)' },
+    { label: 'Connections', value: stats.connections, icon: Users, color: 'from-violet-500 to-purple-600', glow: 'rgba(124,58,237,0.3)' },
   ];
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center animate-glow" style={{ background: 'var(--gradient-brand)' }}>
+          <Sparkles size={28} className="text-white" />
+        </div>
+        <p className="text-sm animate-pulse" style={{ color: 'var(--text-secondary)' }}>Loading dealer hub...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dealer Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage your products and connect with clients</p>
+          <h1 className="text-4xl font-black mb-1" style={{ fontFamily: 'Syne, sans-serif', color: 'var(--text-primary)' }}>
+            Dealer Hub
+          </h1>
+          <p style={{ color: 'var(--text-secondary)' }}>Manage your products, deals, and client connections</p>
         </div>
-        <button
-          onClick={() => navigate('/add-product')}
-          className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
-        >
-          <Plus size={20} />
+        <button onClick={() => navigate('/add-product')} className="btn-primary">
+          <Plus size={18} />
           Add Product
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl p-6 shadow-md border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <div className={`${stat.color} p-3 rounded-lg flex items-center justify-center`}>
-                <lord-icon src={stat.icon} trigger="loop" delay="1500" colors="primary:#ffffff" style={{ width: 28, height: 28 }} />
-              </div>
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {statCards.map((stat, i) => (
+          <div
+            key={i}
+            className="rounded-2xl p-5 transition-all duration-300 animate-slide-up cursor-pointer"
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)', animationDelay: `${i * 0.1}s`, animationFillMode: 'both' }}
+            onMouseEnter={e => e.currentTarget.style.boxShadow = `0 8px 30px ${stat.glow}`}
+            onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-card)'}
+          >
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center mb-4`}>
+              <stat.icon size={18} className="text-white" />
             </div>
-            <p className="text-gray-600 text-sm mb-1">{stat.label}</p>
-            <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
+            <p className="text-2xl font-black mb-1" style={{ color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif' }}>{stat.value}</p>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{stat.label}</p>
           </div>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-md border border-gray-100">
-        <div className="p-6 border-b border-gray-200 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900">Your Products</h2>
-          <button
-            onClick={() => navigate('/my-products')}
-            className="text-blue-600 font-medium hover:text-blue-700"
-          >
-            View All
+      {/* Products Grid */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
+        <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+          <h2 className="font-bold text-lg flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <Activity size={18} style={{ color: 'var(--accent-amber)' }} />
+            Your Products
+          </h2>
+          <button onClick={() => navigate('/my-products')} className="text-xs font-semibold flex items-center gap-1" style={{ color: 'var(--accent-cyan)' }}>
+            View All <ChevronRight size={12} />
           </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
-          {products.length === 0 ? (
-            <div className="col-span-full p-12 text-center">
-              <Package className="mx-auto text-gray-400 mb-4" size={48} />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Products Yet</h3>
-              <p className="text-gray-600 mb-6">Add your first product to start connecting with clients</p>
-              <button
-                onClick={() => navigate('/add-product')}
-                className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Add Your First Product
-              </button>
+
+        {products.length === 0 ? (
+          <div className="p-16 text-center">
+            <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center" style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)' }}>
+              <Package size={32} style={{ color: '#fcd34d' }} />
             </div>
-          ) : (
-            products.map((product) => (
+            <h3 className="text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>No Products Yet</h3>
+            <p className="mb-6 text-sm" style={{ color: 'var(--text-secondary)' }}>Add your first product to start connecting with clients</p>
+            <button onClick={() => navigate('/add-product')} className="btn-primary">
+              <Plus size={15} /> Add First Product
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-6">
+            {products.map((product, i) => (
               <div
                 key={product.id}
-                className="border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-                onClick={() => navigate(`/products/${product.id}`)}
+                className="rounded-xl overflow-hidden cursor-pointer transition-all duration-300"
+                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                onClick={() => navigate(`/my-products`)}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(245,158,11,0.07)'; e.currentTarget.style.borderColor = 'rgba(245,158,11,0.25)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'; }}
               >
-                {product.image_urls && product.image_urls[0] ? (
-                  <img
-                    src={product.image_urls[0]}
-                    alt={product.name}
-                    className="w-full h-48 object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-48 bg-gray-100 flex items-center justify-center">
-                    <Package size={48} className="text-gray-400" />
-                  </div>
-                )}
-                <div className="p-4">
-                  <h3 className="font-semibold text-gray-900 mb-2">{product.name}</h3>
-                  <p className="text-sm text-gray-600 mb-3 line-clamp-2">{product.description}</p>
+                <div className="h-28 flex items-center justify-center" style={{ background: `linear-gradient(135deg, hsl(${i * 55}, 55%, 18%), hsl(${i * 55 + 60}, 50%, 15%))` }}>
+                  {product.image_urls?.[0] ? (
+                    <img src={product.image_urls[0]} alt={product.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <Package size={36} style={{ color: `hsl(${i * 55}, 70%, 60%)` }} />
+                  )}
+                </div>
+                <div className="p-3">
+                  <p className="font-bold text-sm mb-1 truncate" style={{ color: 'var(--text-primary)' }}>{product.name}</p>
+                  <p className="text-xs mb-2 line-clamp-1" style={{ color: 'var(--text-muted)' }}>{product.description}</p>
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-blue-600">${Number(product.price).toLocaleString()}</span>
-                    <span className="text-sm text-gray-500">MOQ: {product.moq}</span>
+                    <span className="text-sm font-bold" style={{ color: '#fcd34d' }}>${Number(product.price || 0).toLocaleString()}</span>
+                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>MOQ {product.moq || 1}</span>
                   </div>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-8 text-white shadow-lg">
-          <lord-icon src="https://cdn.lordicon.com/mfslghfy.json" trigger="loop" delay="1500" colors="primary:#ffffff" style={{ width: 40, height: 40 }} />
-          <h3 className="text-2xl font-bold mb-2">Find Clients</h3>
-          <p className="text-blue-100 mb-6">
-            Connect with entrepreneurs and startups looking for materials and services
-          </p>
-          <button
-            onClick={() => navigate('/find-clients')}
-            className="px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition-colors"
-          >
-            Browse Startups
-          </button>
-        </div>
-
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-8 text-white shadow-lg">
-          <lord-icon src="https://cdn.lordicon.com/mrjuyheh.json" trigger="loop" delay="1500" colors="primary:#ffffff" style={{ width: 40, height: 40 }} />
-          <h3 className="text-2xl font-bold mb-2">Partnership Opportunities</h3>
-          <p className="text-green-100 mb-6">
-            View partnership requests and manage your business relationships
-          </p>
-          <button
-            onClick={() => navigate('/partnerships')}
-            className="px-6 py-3 bg-white text-green-600 font-semibold rounded-lg hover:bg-green-50 transition-colors"
-          >
-            View Partnerships
-          </button>
-        </div>
+      {/* Action Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[
+          {
+            title: 'Find Clients',
+            desc: 'Connect with entrepreneurs and startups looking for materials and services',
+            icon: ShoppingBag,
+            path: '/find-clients',
+            gradient: 'linear-gradient(135deg, rgba(6,182,212,0.12), rgba(16,185,129,0.07))',
+            border: 'rgba(6,182,212,0.3)',
+            btnGrad: 'linear-gradient(135deg, #06b6d4, #10b981)',
+          },
+          {
+            title: 'Partnerships',
+            desc: 'View partnership requests and manage your business connections',
+            icon: Handshake,
+            path: '/partnerships',
+            gradient: 'linear-gradient(135deg, rgba(124,58,237,0.12), rgba(6,182,212,0.07))',
+            border: 'rgba(124,58,237,0.3)',
+            btnGrad: 'var(--gradient-brand)',
+          },
+        ].map(card => (
+          <div key={card.title} className="rounded-2xl p-6" style={{ background: card.gradient, border: `1px solid ${card.border}` }}>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: card.btnGrad }}>
+              <card.icon size={18} className="text-white" />
+            </div>
+            <h3 className="font-bold mb-2" style={{ color: 'var(--text-primary)' }}>{card.title}</h3>
+            <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>{card.desc}</p>
+            <button onClick={() => navigate(card.path)} className="flex items-center gap-2 py-2.5 px-5 rounded-xl text-sm font-bold text-white" style={{ background: card.btnGrad }}>
+              Explore <ChevronRight size={14} />
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   );

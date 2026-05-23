@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Plus, Eye } from 'lucide-react';
+import {
+  Plus, Eye, TrendingUp, DollarSign, Users, Zap,
+  Lightbulb, GitBranch, ChevronRight, Sparkles, Target, Activity
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ideasApi, connectionsApi } from '../../lib/api';
 
@@ -16,18 +19,19 @@ export function EntrepreneurDashboard() {
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, [profile]);
+  useEffect(() => { loadDashboardData(); }, [profile]);
 
   const loadDashboardData = async () => {
     if (!profile) return;
-
     try {
       const { ideas } = await ideasApi.getIdeas(50);
-      const userIdeas = ideas.filter((i) => i.entrepreneur_id === profile.id);
-      const { connections } = await connectionsApi.getConnections(profile.id);
-      const acceptedConnections = connections.filter((c) => c.status === 'accepted');
+      const userIdeas = (ideas || []).filter(i => i.entrepreneur_id === profile.id);
+      let connections = [];
+      try {
+        const data = await connectionsApi.getConnections(profile.id);
+        connections = Array.isArray(data) ? data : (data?.connections || []);
+      } catch {}
+      const acceptedConnections = connections.filter(c => c.status === 'accepted');
 
       setIdeas(userIdeas.slice(0, 5));
       setStats({
@@ -44,142 +48,226 @@ export function EntrepreneurDashboard() {
   };
 
   const statCards = [
-    { label: 'Total Ideas', value: stats.totalIdeas, icon: 'https://cdn.lordicon.com/kthelypq.json', color: 'bg-blue-500' },
-    { label: 'Total Views', value: stats.totalViews, icon: 'https://cdn.lordicon.com/vduvxizq.json', color: 'bg-green-500' },
-    { label: 'Funding Raised', value: `$${stats.totalFunding.toLocaleString()}`, icon: 'https://cdn.lordicon.com/fgxwhgdl.json', color: 'bg-purple-500' },
-    { label: 'Connections', value: stats.activeConnections, icon: 'https://cdn.lordicon.com/mfslghfy.json', color: 'bg-orange-500' },
+    { label: 'Total Ideas', value: stats.totalIdeas, icon: Lightbulb, color: 'from-violet-500 to-purple-600', glow: 'rgba(124,58,237,0.3)' },
+    { label: 'Total Views', value: stats.totalViews, icon: Eye, color: 'from-cyan-500 to-blue-600', glow: 'rgba(6,182,212,0.3)' },
+    { label: 'Funding Raised', value: `$${stats.totalFunding.toLocaleString()}`, icon: DollarSign, color: 'from-green-500 to-teal-600', glow: 'rgba(16,185,129,0.3)' },
+    { label: 'Connections', value: stats.activeConnections, icon: Users, color: 'from-amber-500 to-orange-600', glow: 'rgba(245,158,11,0.3)' },
   ];
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="flex flex-col items-center justify-center h-64 gap-4">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center animate-glow" style={{ background: 'var(--gradient-brand)' }}>
+          <Sparkles size={28} className="text-white" />
+        </div>
+        <p className="text-sm animate-pulse" style={{ color: 'var(--text-secondary)' }}>Loading your dashboard...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8 animate-fade-in">
+
+      {/* Header */}
+      <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Entrepreneur Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage your ideas and track your progress</p>
+          <h1 className="text-4xl font-black mb-1" style={{ fontFamily: 'Syne, sans-serif', color: 'var(--text-primary)' }}>
+            Entrepreneur Hub
+          </h1>
+          <p style={{ color: 'var(--text-secondary)' }}>Manage your ideas, track funding, and grow your network</p>
         </div>
         <button
           onClick={() => navigate('/post-idea')}
-          className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors shadow-md hover:shadow-lg"
+          className="btn-primary"
         >
-          <Plus size={20} />
+          <Plus size={18} />
           Post New Idea
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl p-6 shadow-md border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <div className={`${stat.color} p-3 rounded-lg flex items-center justify-center`}>
-                <lottie-player
-                  src={index === 0 ? 'https://assets4.lottiefiles.com/packages/lf20_5ngs2ksb.json' : index === 1 ? 'https://assets10.lottiefiles.com/packages/lf20_tl52xzvn.json' : index === 2 ? 'https://assets2.lottiefiles.com/packages/lf20_jcikwtux.json' : 'https://assets9.lottiefiles.com/packages/lf20_bhw1ul4g.json'}
-                  background="transparent"
-                  speed="1"
-                  loop
-                  autoplay
-                  style={{ width: 28, height: 28 }}
-                />
-              </div>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {statCards.map((stat, i) => (
+          <div
+            key={i}
+            className="rounded-2xl p-5 transition-all duration-300 animate-slide-up"
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
+              boxShadow: 'var(--shadow-card)',
+              animationDelay: `${i * 0.1}s`,
+              animationFillMode: 'both',
+            }}
+            onMouseEnter={e => e.currentTarget.style.boxShadow = `0 8px 30px ${stat.glow}`}
+            onMouseLeave={e => e.currentTarget.style.boxShadow = 'var(--shadow-card)'}
+          >
+            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center mb-4`}>
+              <stat.icon size={18} className="text-white" />
             </div>
-            <p className="text-gray-600 text-sm mb-1">{stat.label}</p>
-            <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
+            <p className="text-2xl font-black mb-1" style={{ color: 'var(--text-primary)', fontFamily: 'Syne, sans-serif' }}>
+              {stat.value}
+            </p>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{stat.label}</p>
           </div>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-md border border-gray-100">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-xl font-bold text-gray-900">Recent Ideas</h2>
+      {/* Recent Ideas */}
+      <div
+        className="rounded-2xl overflow-hidden"
+        style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
+      >
+        <div
+          className="px-6 py-4 flex items-center justify-between"
+          style={{ borderBottom: '1px solid var(--border-subtle)' }}
+        >
+          <h2 className="font-bold text-lg flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <Activity size={18} style={{ color: 'var(--accent-purple)' }} />
+            Recent Ideas
+          </h2>
+          <button
+            onClick={() => navigate('/my-ideas')}
+            className="text-xs font-semibold flex items-center gap-1 transition-colors duration-200"
+            style={{ color: 'var(--accent-cyan)' }}
+          >
+            View All <ChevronRight size={12} />
+          </button>
         </div>
-        <div className="divide-y divide-gray-200">
-          {ideas.length === 0 ? (
-            <div className="p-12 text-center">
-              <lottie-player src="https://assets2.lottiefiles.com/packages/lf20_jcikwtux.json" background="transparent" speed="1" loop autoplay style={{ width: 48, height: 48 }} />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Ideas Yet</h3>
-              <p className="text-gray-600 mb-6">Start by posting your first idea to attract investors</p>
-              <button
-                onClick={() => navigate('/post-idea')}
-                className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Post Your First Idea
-              </button>
+
+        {ideas.length === 0 ? (
+          <div className="p-16 text-center">
+            <div
+              className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center"
+              style={{ background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.2)' }}
+            >
+              <Lightbulb size={32} style={{ color: '#a78bfa' }} />
             </div>
-          ) : (
-            ideas.map((idea) => (
-              <div key={idea.id} className="p-6 hover:bg-gray-50 transition-colors cursor-pointer" onClick={() => navigate(`/ideas/${idea.id}`)}>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-lg font-semibold text-gray-900">{idea.title}</h3>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        idea.status === 'active' ? 'bg-green-100 text-green-700' :
-                        idea.status === 'draft' ? 'bg-gray-100 text-gray-700' :
-                        'bg-blue-100 text-blue-700'
-                      }`}>
-                        {idea.status}
+            <h3 className="text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>No Ideas Yet</h3>
+            <p className="mb-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              Start by posting your first idea to attract investors
+            </p>
+            <button onClick={() => navigate('/post-idea')} className="btn-primary">
+              <Plus size={15} /> Post Your First Idea
+            </button>
+          </div>
+        ) : (
+          <div>
+            {ideas.map((idea, i) => {
+              const pct = idea.funding_goal ? Math.min(100, (Number(idea.funding_received) / Number(idea.funding_goal)) * 100) : 0;
+              return (
+                <div
+                  key={idea.id}
+                  className="px-6 py-4 flex items-center gap-4 cursor-pointer transition-all duration-200 group"
+                  style={{ borderBottom: i < ideas.length - 1 ? '1px solid var(--border-subtle)' : 'none' }}
+                  onClick={() => navigate(`/ideas/${idea.id}`)}
+                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-sm"
+                    style={{
+                      background: `linear-gradient(135deg, hsl(${i * 50 + 220}, 70%, 40%), hsl(${i * 50 + 280}, 70%, 35%))`,
+                      color: 'white',
+                    }}
+                  >
+                    {idea.title.charAt(0)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-bold text-sm truncate" style={{ color: 'var(--text-primary)' }}>{idea.title}</h3>
+                      <span
+                        className="badge text-xs flex-shrink-0"
+                        style={{
+                          background: idea.status === 'active' ? 'rgba(16,185,129,0.15)' : 'rgba(255,255,255,0.06)',
+                          border: `1px solid ${idea.status === 'active' ? 'rgba(16,185,129,0.3)' : 'rgba(255,255,255,0.1)'}`,
+                          color: idea.status === 'active' ? '#6ee7b7' : 'var(--text-muted)',
+                        }}
+                      >
+                        {idea.status || 'active'}
                       </span>
                     </div>
-                    <p className="text-gray-600 mb-3">{idea.industry}</p>
-                    <div className="flex items-center gap-6 text-sm text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <Eye size={16} />
-                        {idea.views} views
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <lottie-player src="https://assets2.lottiefiles.com/packages/lf20_jcikwtux.json" background="transparent" speed="1" loop autoplay style={{ width: 16, height: 16 }} />
-                        ${Number(idea.funding_received).toLocaleString()} / ${Number(idea.funding_goal).toLocaleString()}
-                      </span>
+                    <div className="flex items-center gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+                      <span>{idea.industry}</span>
+                      <span>·</span>
+                      <span className="flex items-center gap-1"><Eye size={11} /> {idea.views || 0}</span>
+                      <span>·</span>
+                      <span>${Number(idea.funding_received || 0).toLocaleString()} raised</span>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-blue-600">
-                      {((Number(idea.funding_received) / Number(idea.funding_goal)) * 100).toFixed(0)}%
-                    </div>
-                    <p className="text-xs text-gray-500">funded</p>
+                  <div className="text-right flex-shrink-0">
+                    <p
+                      className="text-xl font-black"
+                      style={{
+                        color: pct >= 70 ? '#6ee7b7' : pct >= 40 ? '#67e8f9' : '#a78bfa',
+                        fontFamily: 'Syne, sans-serif',
+                      }}
+                    >
+                      {pct.toFixed(0)}%
+                    </p>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>funded</p>
                   </div>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-8 text-white shadow-lg">
-          <lottie-player src="https://assets10.lottiefiles.com/packages/lf20_siulqk7l.json" background="transparent" speed="1" loop autoplay style={{ width: 40, height: 40 }} />
-          <h3 className="text-2xl font-bold mb-2">Find Investors</h3>
-          <p className="text-blue-100 mb-6">
-            Connect with investors who are interested in your industry and funding range
-          </p>
-          <button
-            onClick={() => navigate('/find-investors')}
-            className="px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+      {/* Action Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          {
+            title: 'Find Investors',
+            desc: 'AI-matched investors based on your industry and funding range',
+            icon: TrendingUp,
+            path: '/find-investors',
+            gradient: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.08))',
+            border: 'rgba(124,58,237,0.3)',
+            btnColor: 'var(--gradient-brand)',
+          },
+          {
+            title: 'Skill Matcher',
+            desc: 'Find co-founders and partners who fill your skill gaps perfectly',
+            icon: GitBranch,
+            path: '/skill-match',
+            gradient: 'linear-gradient(135deg, rgba(236,72,153,0.12), rgba(124,58,237,0.08))',
+            border: 'rgba(236,72,153,0.3)',
+            btnColor: 'linear-gradient(135deg, #ec4899, #7c3aed)',
+          },
+          {
+            title: 'Join Community',
+            desc: 'Connect with fellow entrepreneurs and share your journey',
+            icon: Users,
+            path: '/community',
+            gradient: 'linear-gradient(135deg, rgba(16,185,129,0.1), rgba(6,182,212,0.06))',
+            border: 'rgba(16,185,129,0.3)',
+            btnColor: 'linear-gradient(135deg, #10b981, #06b6d4)',
+          },
+        ].map(card => (
+          <div
+            key={card.title}
+            className="rounded-2xl p-6 flex flex-col"
+            style={{ background: card.gradient, border: `1px solid ${card.border}` }}
           >
-            Browse Investors
-          </button>
-        </div>
-
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-8 text-white shadow-lg">
-          <lottie-player src="https://assets3.lottiefiles.com/packages/lf20_8v9i2i.json" background="transparent" speed="1" loop autoplay style={{ width: 40, height: 40 }} />
-          <h3 className="text-2xl font-bold mb-2">Join Community</h3>
-          <p className="text-green-100 mb-6">
-            Share updates, learn from others, and network with fellow entrepreneurs
-          </p>
-          <button
-            onClick={() => navigate('/community')}
-            className="px-6 py-3 bg-white text-green-600 font-semibold rounded-lg hover:bg-green-50 transition-colors"
-          >
-            Explore Community
-          </button>
-        </div>
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center mb-4"
+              style={{ background: card.btnColor }}
+            >
+              <card.icon size={18} className="text-white" />
+            </div>
+            <h3 className="font-bold mb-2" style={{ color: 'var(--text-primary)' }}>{card.title}</h3>
+            <p className="text-sm mb-5 flex-1" style={{ color: 'var(--text-secondary)' }}>{card.desc}</p>
+            <button
+              onClick={() => navigate(card.path)}
+              className="flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold text-white transition-all duration-200"
+              style={{ background: card.btnColor }}
+              onMouseEnter={e => e.currentTarget.style.opacity = '0.85'}
+              onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+            >
+              Explore <ChevronRight size={14} />
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   );
