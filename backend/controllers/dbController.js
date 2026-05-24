@@ -13,6 +13,7 @@ const Idea = require('../models/Idea');
 const Product = require('../models/Product');
 const Connection = require('../models/Connection');
 const Investment = require('../models/Investment');
+const Notification = require('../models/Notification');
 const { hashPassword, verifyPassword, generateToken, verifyToken, getToken, removeToken } = require('../middleware/auth');
 
 // Initialize database connection
@@ -327,8 +328,14 @@ async function getIdeas(limit = 50) {
   await initDB();
   return Idea.find()
     .sort({ created_at: -1 })
-    .limit(limit)
-    .populate('entrepreneur_id', 'full_name avatar_url role');
+    .limit(limit);
+}
+
+async function getIdeasByEntrepreneur(entrepreneurId, limit = 50) {
+  await initDB();
+  return Idea.find({ entrepreneur_id: entrepreneurId })
+    .sort({ created_at: -1 })
+    .limit(limit);
 }
 
 async function getIdeaById(id) {
@@ -412,7 +419,34 @@ async function deleteConnection(id) {
 async function createInvestment(data) {
   await initDB();
   const investment = new Investment(data);
-  return investment.save();
+  const saved = await investment.save();
+  
+  // Update idea funding_received
+  await Idea.findByIdAndUpdate(data.idea_id, {
+    $inc: { funding_received: data.amount }
+  });
+  
+  // Get idea details for notification
+  const idea = await Idea.findById(data.idea_id);
+  
+  // Create notification for entrepreneur
+  if (idea && idea.entrepreneur_id) {
+    await createNotification({
+      recipient_id: idea.entrepreneur_id,
+      sender_id: data.investor_id,
+      type: 'investment',
+      title: 'New Investment Received!',
+      message: `You received an investment of $${data.amount.toLocaleString()} for your idea "${idea.title}"`,
+      link: `/ideas/${data.idea_id}`,
+      metadata: {
+        investment_id: saved._id.toString(),
+        idea_id: data.idea_id,
+        amount: data.amount,
+      },
+    });
+  }
+  
+  return saved;
 }
 
 async function getInvestmentsByIdea(ideaId) {
@@ -432,6 +466,132 @@ async function getInvestmentsByInvestor(investorId) {
 async function getInvestmentById(id) {
   await initDB();
   return Investment.findById(id).populate('investor_id').populate('idea_id');
+}
+
+// Notifications operations
+async function createNotification(data) {
+  await initDB();
+  const notification = new Notification(data);
+  return notification.save();
+}
+
+async function getNotifications(userId, limit = 50) {
+  await initDB();
+  return Notification.find({ recipient_id: userId })
+    .sort({ created_at: -1 })
+    .limit(limit)
+    .populate('sender_id', 'full_name avatar_url role');
+}
+
+async function getUnreadCount(userId) {
+  await initDB();
+  return Notification.countDocuments({ recipient_id: userId, read: false });
+}
+
+async function markNotificationAsRead(id) {
+  await initDB();
+  return Notification.findByIdAndUpdate(id, { read: true }, { new: true });
+}
+
+async function markAllNotificationsAsRead(userId) {
+  await initDB();
+  return Notification.updateMany(
+    { recipient_id: userId, read: false },
+    { read: true }
+  );
+}
+
+async function deleteNotification(id) {
+  await initDB();
+  return Notification.findByIdAndDelete(id);
+}
+
+// Admin operations
+async function getAdminStats() {
+  await initDB();
+  
+  const [
+    totalUsers,
+    entrepreneurs,
+    investors,
+    dealers,
+    totalIdeas,
+    totalProducts,
+    totalInvestments,
+    totalMessages,
+    totalEvents,
+    communityPosts,
+    activeIdeas,
+    fundedIdeas,
+  ] = await Promise.all([
+    Profile.countDocuments(),
+    Profile.countDocuments({ role: 'entrepreneur' }),
+    Profile.countDocuments({ role: 'investor' }),
+    Profile.countDocuments({ role: 'dealer' }),
+    Idea.countDocuments(),
+    Product.countDocuments(),
+    Investment.countDocuments(),
+    Message.countDocuments(),
+    Event.countDocuments(),
+    CommunityPost.countDocuments(),
+    Idea.countDocuments({ status: 'active' }),
+    Idea.countDocuments({ status: 'funded' }),
+  ]);
+  
+  // Calculate total investment amount
+  const investmentAgg = await Investment.aggregate([
+    { $group: { _id: null, total: { $sum: '$amount' } } }
+  ]);
+  const totalInvestmentAmount = investmentAgg.length > 0 ? investmentAgg[0].total : 0;
+  
+  return {
+    totalUsers,
+    entrepreneurs,
+    investors,
+    dealers,
+    totalIdeas,
+    totalProducts,
+    totalInvestments,
+    totalInvestmentAmount,
+    totalMessages,
+    totalEvents,
+    communityPosts,
+    activeIdeas,
+    fundedIdeas,
+  };
+}
+
+async function getRecentUsers(limit = 10) {
+  await initDB();
+  return Profile.find()
+    .sort({ created_at: -1 })
+    .limit(limit)
+    .select('full_name email role created_at');
+}
+
+async function getRecentIdeas(limit = 10) {
+  await initDB();
+  return Idea.find()
+    .sort({ created_at: -1 })
+    .limit(limit)
+    .populate('entrepreneur_id', 'full_name email');
+}
+
+async function getRecentInvestments(limit = 10) {
+  await initDB();
+  return Investment.find()
+    .sort({ created_at: -1 })
+    .limit(limit)
+    .populate('investor_id', 'full_name email')
+    .populate('idea_id', 'title');
+}
+
+async function getAllProfiles(limit = 100) {
+  await initDB();
+  return Profile.find()
+    .sort({ created_at: -1 })
+    .limit(limit)
+    .select('-password');
 }
 
 module.exports = {
@@ -475,6 +635,7 @@ module.exports = {
   markMessagesAsRead,
   createIdea,
   getIdeas,
+  getIdeasByEntrepreneur,
   getIdeaById,
   updateIdea,
   deleteIdea,
@@ -492,5 +653,16 @@ module.exports = {
   getInvestmentsByIdea,
   getInvestmentsByInvestor,
   getInvestmentById,
+  createNotification,
+  getNotifications,
+  getUnreadCount,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  deleteNotification,
+  getAdminStats,
+  getRecentUsers,
+  getRecentIdeas,
+  getRecentInvestments,
+  getAllProfiles,
   removeToken,
 };

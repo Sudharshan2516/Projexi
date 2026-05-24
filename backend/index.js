@@ -10,6 +10,8 @@ const ideaRoutes = require('./routes/ideas');
 const productRoutes = require('./routes/products');
 const connectionRoutes = require('./routes/connections');
 const investmentRoutes = require('./routes/investments');
+const notificationRoutes = require('./routes/notifications');
+const adminRoutes = require('./routes/admin');
 
 dotenv.config();
 
@@ -30,6 +32,8 @@ app.use('/api/ideas', ideaRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/connections', connectionRoutes);
 app.use('/api/investments', investmentRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

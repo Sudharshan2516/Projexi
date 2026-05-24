@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { productsApi } from '../lib/api';
+import { Package } from 'lucide-react';
 
 export function AddProduct() {
   const navigate = useNavigate();
@@ -47,35 +48,40 @@ export function AddProduct() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Add Product</h1>
-        <p className="text-gray-600">Create a new product listing.</p>
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #f59e0b, #f97316)' }}>
+          <Package size={20} className="text-white" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold" style={{ color: '#ffffff' }}>Add Product</h1>
+          <p className="text-sm" style={{ color: '#94a3b8' }}>Create a new product listing.</p>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
+      <form onSubmit={handleSubmit} className="card p-6 space-y-5">
         {error && (
-          <div className="p-3 rounded-md bg-red-50 text-red-700 text-sm border border-red-200">{error}</div>
+          <div className="p-3 rounded-xl text-sm" style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)', color: '#fca5a5' }}>{error}</div>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+          <label className="block text-sm font-medium mb-2" style={{ color: '#cbd5e1' }}>Product Name</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+            className="input-field"
             placeholder="e.g., Industrial Air Compressor"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+          <label className="block text-sm font-medium mb-2" style={{ color: '#cbd5e1' }}>Description</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             required
-            className="w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+            className="input-field resize-none"
             rows={4}
             placeholder="Describe the product, specs, warranty, etc."
           />
@@ -83,7 +89,7 @@ export function AddProduct() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Price (USD)</label>
+            <label className="block text-sm font-medium mb-2" style={{ color: '#cbd5e1' }}>Price (USD)</label>
             <input
               type="number"
               min="0"
@@ -91,12 +97,12 @@ export function AddProduct() {
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               required
-              className="w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+              className="input-field"
               placeholder="1000"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">MOQ</label>
+            <label className="block text-sm font-medium mb-2" style={{ color: '#cbd5e1' }}>MOQ</label>
             <input
               type="number"
               min="1"
@@ -104,36 +110,36 @@ export function AddProduct() {
               value={moq}
               onChange={(e) => setMoq(e.target.value)}
               required
-              className="w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+              className="input-field"
               placeholder="1"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Image URLs</label>
+          <label className="block text-sm font-medium mb-2" style={{ color: '#cbd5e1' }}>Image URLs</label>
           <input
             type="text"
             value={imageUrls}
             onChange={(e) => setImageUrls(e.target.value)}
-            className="w-full rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+            className="input-field"
             placeholder="Comma-separated URLs (optional)"
           />
-          <p className="text-xs text-gray-500 mt-1">Separate multiple URLs with commas.</p>
+          <p className="text-xs mt-1.5" style={{ color: '#64748b' }}>Separate multiple URLs with commas.</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-60"
+            className="btn-primary"
           >
             {loading ? 'Saving...' : 'Add Product'}
           </button>
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="px-6 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+            className="btn-secondary"
           >
             Cancel
           </button>

@@ -2,16 +2,37 @@ import { useAuth } from '../contexts/AuthContext';
 import {
   Bell, MessageSquare, LogOut, User, Home, Briefcase, Users,
   TrendingUp, Calendar, Settings, Shield, Zap, Target, Sparkles,
-  GitBranch, ChevronRight
+  GitBranch, ChevronRight, Activity
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { notificationsApi } from '../lib/api';
 
 export function Layout({ children }) {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [notifications] = useState(3);
+  const [notificationCount, setNotificationCount] = useState(0);
+
+  useEffect(() => {
+    if (profile?.id) {
+      loadNotificationCount();
+      // Poll for new notifications every 30 seconds
+      const interval = setInterval(loadNotificationCount, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [profile]);
+
+  const loadNotificationCount = async () => {
+    try {
+      if (profile?.id) {
+        const { count } = await notificationsApi.getUnreadCount(profile.id);
+        setNotificationCount(count || 0);
+      }
+    } catch (error) {
+      console.error('Error loading notification count:', error);
+    }
+  };
 
   const handleSignOut = async () => {
     try {
@@ -24,30 +45,30 @@ export function Layout({ children }) {
 
   const getDashboardNavigation = () => {
     const baseNav = [
-      { icon: Home, label: 'Dashboard', path: '/dashboard', color: 'from-purple-500 to-cyan-500' },
-      { icon: MessageSquare, label: 'Messages', path: '/messages', color: 'from-blue-500 to-purple-500' },
-      { icon: Users, label: 'Community', path: '/community', color: 'from-pink-500 to-purple-500' },
-      { icon: Calendar, label: 'Events', path: '/events', color: 'from-amber-500 to-orange-500' },
-      { icon: Settings, label: 'Settings', path: '/settings', color: 'from-slate-500 to-slate-400' },
+      { icon: Home,         label: 'Dashboard', path: '/dashboard', color: 'from-purple-500 to-cyan-500' },
+      { icon: MessageSquare,label: 'Messages',  path: '/messages',  color: 'from-blue-500 to-purple-500' },
+      { icon: Users,        label: 'Community', path: '/community', color: 'from-pink-500 to-purple-500' },
+      { icon: Calendar,     label: 'Events',    path: '/events',    color: 'from-amber-500 to-orange-500' },
+      { icon: Settings,     label: 'Settings',  path: '/settings',  color: 'from-slate-500 to-slate-400' },
     ];
 
     if (profile?.role === 'entrepreneur') {
       baseNav.splice(1, 0,
-        { icon: Briefcase, label: 'My Ideas', path: '/my-ideas', color: 'from-violet-500 to-purple-500' },
-        { icon: TrendingUp, label: 'Find Investors', path: '/find-investors', color: 'from-cyan-500 to-teal-500', badge: 'AI' },
-        { icon: GitBranch, label: 'Skill Matcher', path: '/skill-match', color: 'from-pink-500 to-rose-500', badge: 'New' },
+        { icon: Briefcase,  label: 'My Ideas',       path: '/my-ideas',       color: 'from-violet-500 to-purple-500' },
+        { icon: TrendingUp, label: 'Find Investors',  path: '/find-investors', color: 'from-cyan-500 to-teal-500',   badge: 'AI' },
+        { icon: GitBranch,  label: 'Skill Matcher',   path: '/skill-match',    color: 'from-pink-500 to-rose-500',   badge: 'New' },
       );
     } else if (profile?.role === 'investor') {
       baseNav.splice(1, 0,
-        { icon: Briefcase, label: 'Opportunities', path: '/opportunities', color: 'from-cyan-500 to-blue-500' },
-        { icon: Target, label: 'AI Matches', path: '/recommendations', color: 'from-purple-500 to-pink-500', badge: 'AI' },
-        { icon: TrendingUp, label: 'Portfolio', path: '/portfolio', color: 'from-green-500 to-teal-500' },
+        { icon: Briefcase,  label: 'Opportunities', path: '/opportunities',  color: 'from-cyan-500 to-blue-500' },
+        { icon: Target,     label: 'AI Matches',    path: '/recommendations', color: 'from-purple-500 to-pink-500', badge: 'AI' },
+        { icon: TrendingUp, label: 'Portfolio',     path: '/portfolio',      color: 'from-green-500 to-teal-500' },
       );
     } else if (profile?.role === 'dealer') {
       baseNav.splice(1, 0,
-        { icon: Briefcase, label: 'My Products', path: '/my-products', color: 'from-amber-500 to-yellow-500' },
-        { icon: TrendingUp, label: 'Opportunities', path: '/opportunities', color: 'from-cyan-500 to-blue-500' },
-        { icon: Users, label: 'Find Clients', path: '/find-clients', color: 'from-pink-500 to-rose-500' },
+        { icon: Briefcase,  label: 'My Products',  path: '/my-products',  color: 'from-amber-500 to-yellow-500' },
+        { icon: TrendingUp, label: 'Opportunities',path: '/opportunities', color: 'from-cyan-500 to-blue-500' },
+        { icon: Users,      label: 'Find Clients', path: '/find-clients', color: 'from-pink-500 to-rose-500' },
       );
     } else if (profile?.role === 'admin') {
       baseNav.unshift({ icon: Shield, label: 'Admin Panel', path: '/admin', color: 'from-red-500 to-orange-500' });
@@ -59,79 +80,77 @@ export function Layout({ children }) {
   if (!profile) return <>{children}</>;
 
   const navItems = getDashboardNavigation();
+  const currentPage = navItems.find(n => n.path === location.pathname)?.label || 'Dashboard';
 
   return (
     <div className="flex h-screen" style={{ background: 'var(--bg-primary)' }}>
 
       {/* ===== SIDEBAR ===== */}
       <aside
-        className="w-72 flex flex-col overflow-hidden"
+        className="w-72 flex flex-col overflow-hidden relative"
         style={{
-          background: 'linear-gradient(180deg, rgba(13,20,36,0.98) 0%, rgba(10,15,30,0.99) 100%)',
+          background: 'linear-gradient(180deg, rgba(13,20,36,0.99) 0%, rgba(7,11,20,1) 100%)',
           borderRight: '1px solid rgba(255,255,255,0.06)',
-          backdropFilter: 'blur(20px)',
         }}
       >
+        {/* Decorative background orbs */}
+        <div className="absolute top-0 left-0 w-48 h-48 pointer-events-none" style={{ background: 'radial-gradient(circle at 0% 0%, rgba(124,58,237,0.12) 0%, transparent 70%)' }} />
+        <div className="absolute bottom-20 right-0 w-40 h-40 pointer-events-none" style={{ background: 'radial-gradient(circle at 100% 100%, rgba(6,182,212,0.08) 0%, transparent 70%)' }} />
+
         {/* Logo */}
-        <div className="p-6 relative overflow-hidden">
-          <div
-            className="absolute inset-0 opacity-20"
-            style={{ background: 'var(--gradient-brand)', filter: 'blur(40px)' }}
-          />
-          <div className="relative">
-            <div className="flex items-center gap-3 mb-1">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center"
-                style={{ background: 'var(--gradient-brand)' }}
-              >
-                <Zap size={18} className="text-white" />
-              </div>
-              <h1
-                className="text-2xl font-black tracking-tight"
-                style={{ fontFamily: 'Syne, Inter, sans-serif', color: 'white' }}
-              >
+        <div className="p-6 relative">
+          <div className="flex items-center gap-3 mb-2">
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 animate-neon-pulse"
+              style={{ background: 'var(--gradient-brand)', boxShadow: '0 4px 20px rgba(124,58,237,0.4)' }}
+            >
+              <Zap size={20} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black tracking-tight leading-none" style={{ fontFamily: 'Syne, Inter, sans-serif', color: 'white' }}>
                 Projexi
               </h1>
-            </div>
-            <div className="flex items-center gap-2 ml-12">
-              <span
-                className="text-xs font-semibold px-2 py-0.5 rounded-full capitalize"
-                style={{
-                  background: 'rgba(124,58,237,0.2)',
-                  border: '1px solid rgba(124,58,237,0.4)',
-                  color: '#a78bfa',
-                }}
-              >
-                {profile.role}
-              </span>
-              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Portal</span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#10b981', boxShadow: '0 0 4px #10b981' }} />
+                <span className="text-xs capitalize" style={{ color: '#6ee7b7' }}>{profile.role} Portal</span>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className="nav-item group w-full"
+                className="nav-item group w-full relative"
                 style={isActive ? {
-                  background: 'linear-gradient(135deg, rgba(124,58,237,0.25), rgba(6,182,212,0.12))',
-                  border: '1px solid rgba(124,58,237,0.35)',
+                  background: 'linear-gradient(135deg, rgba(124,58,237,0.22), rgba(6,182,212,0.10))',
+                  border: '1px solid rgba(124,58,237,0.3)',
                   color: 'white',
-                  boxShadow: '0 4px 15px rgba(124,58,237,0.15)',
+                  boxShadow: '0 4px 15px rgba(124,58,237,0.12)',
                 } : {}}
               >
+                {/* Active left bar */}
+                {isActive && (
+                  <div
+                    className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-6 rounded-r-full"
+                    style={{ background: 'var(--gradient-brand)', boxShadow: '0 0 8px rgba(124,58,237,0.8)' }}
+                  />
+                )}
+
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center bg-gradient-to-br ${item.color} flex-shrink-0 transition-transform duration-300 group-hover:scale-110`}
-                  style={{ opacity: isActive ? 1 : 0.7 }}
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center bg-gradient-to-br ${item.color} flex-shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg`}
+                  style={{ opacity: isActive ? 1 : 0.65 }}
                 >
                   <item.icon size={15} className="text-white" />
                 </div>
-                <span className="flex-1 text-left">{item.label}</span>
+
+                <span className="flex-1 text-left text-sm">{item.label}</span>
+
                 {item.badge && (
                   <span
                     className="text-xs font-bold px-2 py-0.5 rounded-full"
@@ -148,31 +167,33 @@ export function Layout({ children }) {
                     {item.badge}
                   </span>
                 )}
-                {isActive && (
-                  <ChevronRight size={14} style={{ color: 'var(--accent-cyan)' }} />
-                )}
+
+                {isActive && <ChevronRight size={13} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />}
               </button>
             );
           })}
         </nav>
 
         {/* Profile Section */}
-        <div
-          className="p-4"
-          style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
-        >
+        <div className="p-4 relative" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+          {/* Profile card */}
           <div
-            className="flex items-center gap-3 p-3 rounded-xl mb-3 transition-all duration-200 cursor-pointer"
+            className="flex items-center gap-3 p-3 rounded-xl mb-3 cursor-pointer transition-all duration-200 group"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
             onClick={() => navigate('/settings')}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = 'rgba(124,58,237,0.1)';
+              e.currentTarget.style.borderColor = 'rgba(124,58,237,0.25)';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+              e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)';
+            }}
           >
             {profile.avatar_url ? (
               <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-xl object-cover glow-ring" />
             ) : (
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ background: 'var(--gradient-brand)' }}
-              >
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'var(--gradient-brand)' }}>
                 <User size={18} className="text-white" />
               </div>
             )}
@@ -180,27 +201,17 @@ export function Layout({ children }) {
               <p className="font-semibold text-sm truncate" style={{ color: 'var(--text-primary)' }}>
                 {profile.full_name || 'User'}
               </p>
-              <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-                {profile.email}
-              </p>
+              <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{profile.email}</p>
             </div>
+            <Settings size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
           </div>
+
           <button
             onClick={handleSignOut}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200"
-            style={{
-              background: 'rgba(239,68,68,0.08)',
-              border: '1px solid rgba(239,68,68,0.2)',
-              color: '#fca5a5',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.background = 'rgba(239,68,68,0.15)';
-              e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = 'rgba(239,68,68,0.08)';
-              e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)';
-            }}
+            style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#fca5a5' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.15)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.4)'; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)'; }}
           >
             <LogOut size={15} />
             <span>Sign Out</span>
@@ -215,14 +226,14 @@ export function Layout({ children }) {
         <header
           className="px-8 py-4 flex items-center justify-between"
           style={{
-            background: 'rgba(10,15,30,0.8)',
+            background: 'rgba(10,15,30,0.85)',
             backdropFilter: 'blur(20px)',
             borderBottom: '1px solid rgba(255,255,255,0.06)',
           }}
         >
           <div>
             <h2
-              className="text-xl font-bold"
+              className="text-xl font-bold leading-tight"
               style={{
                 background: 'linear-gradient(135deg, #f0f4ff, #94a3b8)',
                 WebkitBackgroundClip: 'text',
@@ -240,44 +251,50 @@ export function Layout({ children }) {
 
           <div className="flex items-center gap-3">
             {/* AI Status Pill */}
-            <div className="ai-badge animate-float hidden md:flex">
-              <Sparkles size={12} />
+            <div className="ai-badge hidden md:flex items-center gap-1.5">
+              <Activity size={12} style={{ color: '#10b981' }} />
               <span>AI Active</span>
             </div>
 
             {/* Notifications */}
             <button
-              className="relative p-2.5 rounded-xl transition-all duration-200"
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                color: 'var(--text-secondary)',
+              className="relative p-3 rounded-xl transition-all duration-200"
+              style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
+              onClick={() => navigate('/notifications')}
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = 'var(--border-accent)';
+                e.currentTarget.style.background = 'var(--bg-card-hover)';
               }}
-              onClick={() => navigate('/messages')}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = 'var(--border-subtle)';
+                e.currentTarget.style.background = 'var(--bg-elevated)';
+              }}
             >
               <Bell size={18} />
-              {notifications > 0 && (
+              {notificationCount > 0 && (
                 <>
-                  <span
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
-                    style={{ background: '#ef4444' }}
-                  />
-                  <span
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
-                    style={{ background: '#ef4444', animation: 'ping-glow 1.5s cubic-bezier(0,0,0.2,1) infinite' }}
-                  />
+                  <span 
+                    className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-xs font-bold"
+                    style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', color: '#fff', boxShadow: '0 2px 8px rgba(239,68,68,0.4)' }}
+                  >
+                    {notificationCount > 99 ? '99+' : notificationCount}
+                  </span>
                 </>
               )}
             </button>
 
             <button
-              className="relative p-2.5 rounded-xl transition-all duration-200"
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                color: 'var(--text-secondary)',
-              }}
+              className="relative p-3 rounded-xl transition-all duration-200"
+              style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
               onClick={() => navigate('/messages')}
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = 'var(--border-accent)';
+                e.currentTarget.style.background = 'var(--bg-card-hover)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = 'var(--border-subtle)';
+                e.currentTarget.style.background = 'var(--bg-elevated)';
+              }}
             >
               <MessageSquare size={18} />
             </button>
@@ -285,205 +302,9 @@ export function Layout({ children }) {
         </header>
 
         {/* Page Content */}
-        <main
-          className="flex-1 overflow-auto p-8 animate-fade-in"
-          style={{ background: 'var(--bg-primary)' }}
-        >
+        <main className="flex-1 overflow-auto p-8 animate-fade-in" style={{ background: 'var(--bg-primary)' }}>
           {children}
         </main>
-
-        {/* ===== PROFESSIONAL FOOTER ===== */}
-        <footer
-          style={{
-            background: 'linear-gradient(180deg, rgba(10,15,30,0.0) 0%, rgba(7,11,20,0.98) 100%)',
-            borderTop: '1px solid rgba(255,255,255,0.07)',
-          }}
-        >
-          {/* Main footer grid */}
-          <div className="px-8 pt-8 pb-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-
-              {/* Brand Column */}
-              <div className="md:col-span-1">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ background: 'linear-gradient(135deg, #7c3aed, #06b6d4)' }}
-                  >
-                    <Zap size={15} className="text-white" />
-                  </div>
-                  <span
-                    className="text-lg font-black text-white"
-                    style={{ fontFamily: 'Syne, Inter, sans-serif' }}
-                  >
-                    Projexi
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed mb-4" style={{ color: '#64748b' }}>
-                  The global platform connecting entrepreneurs, investors, and dealers. Powered by AI matchmaking.
-                </p>
-                {/* Social Icons */}
-                <div className="flex items-center gap-2">
-                  {[
-                    { label: 'X', icon: 'X' },
-                    { label: 'Li', icon: 'in' },
-                    { label: 'Gh', icon: '⌥' },
-                  ].map(s => (
-                    <button
-                      key={s.label}
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-200"
-                      style={{
-                        background: 'rgba(255,255,255,0.06)',
-                        border: '1px solid rgba(255,255,255,0.10)',
-                        color: '#94a3b8',
-                      }}
-                      onMouseEnter={e => {
-                        e.currentTarget.style.background = 'rgba(124,58,237,0.20)';
-                        e.currentTarget.style.borderColor = 'rgba(124,58,237,0.40)';
-                        e.currentTarget.style.color = '#c4b5fd';
-                      }}
-                      onMouseLeave={e => {
-                        e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)';
-                        e.currentTarget.style.color = '#94a3b8';
-                      }}
-                    >
-                      {s.icon}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Platform Column */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#7c3aed' }}>
-                  Platform
-                </p>
-                <ul className="space-y-2">
-                  {[
-                    { label: 'Dashboard', path: '/dashboard' },
-                    { label: 'Post an Idea', path: '/post-idea' },
-                    { label: 'Find Investors', path: '/find-investors' },
-                    { label: 'AI Matchmaking', path: '/recommendations' },
-                    { label: 'Skill Matcher', path: '/skill-match' },
-                  ].map(link => (
-                    <li key={link.label}>
-                      <button
-                        onClick={() => navigate(link.path)}
-                        className="text-xs transition-colors duration-200 text-left"
-                        style={{ color: '#64748b' }}
-                        onMouseEnter={e => e.currentTarget.style.color = '#cbd5e1'}
-                        onMouseLeave={e => e.currentTarget.style.color = '#64748b'}
-                      >
-                        {link.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Community Column */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#06b6d4' }}>
-                  Community
-                </p>
-                <ul className="space-y-2">
-                  {[
-                    { label: 'Community Feed', path: '/community' },
-                    { label: 'Events & Summits', path: '/events' },
-                    { label: 'Messages', path: '/messages' },
-                    { label: 'Opportunities', path: '/opportunities' },
-                    { label: 'Partnerships', path: '/partnerships' },
-                  ].map(link => (
-                    <li key={link.label}>
-                      <button
-                        onClick={() => navigate(link.path)}
-                        className="text-xs transition-colors duration-200 text-left"
-                        style={{ color: '#64748b' }}
-                        onMouseEnter={e => e.currentTarget.style.color = '#cbd5e1'}
-                        onMouseLeave={e => e.currentTarget.style.color = '#64748b'}
-                      >
-                        {link.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Support Column */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#10b981' }}>
-                  Support
-                </p>
-                <ul className="space-y-2">
-                  {['Help Center', 'Privacy Policy', 'Terms of Service', 'Contact Us', 'Report Issue'].map(link => (
-                    <li key={link}>
-                      <a
-                        href="#"
-                        className="text-xs transition-colors duration-200"
-                        style={{ color: '#64748b' }}
-                        onMouseEnter={e => e.currentTarget.style.color = '#cbd5e1'}
-                        onMouseLeave={e => e.currentTarget.style.color = '#64748b'}
-                      >
-                        {link}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* AI Status Pill */}
-                <div
-                  className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg"
-                  style={{
-                    background: 'rgba(16,185,129,0.08)',
-                    border: '1px solid rgba(16,185,129,0.20)',
-                  }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ background: '#10b981', boxShadow: '0 0 6px #10b981' }}
-                  />
-                  <span className="text-xs font-semibold" style={{ color: '#6ee7b7' }}>
-                    All Systems Operational
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Bar */}
-          <div
-            className="px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-3"
-            style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
-          >
-            {/* Stats Row */}
-            <div className="flex items-center gap-4">
-              {[
-                { label: '10K+ Users', color: '#a78bfa' },
-                { label: '$50M+ Raised', color: '#6ee7b7' },
-                { label: '500+ Investors', color: '#67e8f9' },
-              ].map(stat => (
-                <span
-                  key={stat.label}
-                  className="text-xs font-semibold"
-                  style={{ color: stat.color }}
-                >
-                  {stat.label}
-                </span>
-              ))}
-            </div>
-
-            {/* Copyright */}
-            <div className="flex items-center gap-3">
-              <span className="text-xs" style={{ color: '#334155' }}>|</span>
-              <p className="text-xs" style={{ color: '#475569' }}>
-                © 2025{' '}
-                <span className="font-semibold" style={{ color: '#7c3aed' }}>Projexi</span>
-                {' '}· Built with ❤️ · Powered by AI
-              </p>
-            </div>
-          </div>
-        </footer>
       </div>
     </div>
   );

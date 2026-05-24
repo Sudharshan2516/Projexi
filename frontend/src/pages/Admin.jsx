@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Users, Briefcase, Package, TrendingUp, MessageSquare, Calendar, Shield, AlertCircle } from 'lucide-react';
+import { 
+  Users, Briefcase, Package, TrendingUp, MessageSquare, Calendar, 
+  Shield, AlertCircle, DollarSign, Activity, Eye, Trash2, CheckCircle,
+  XCircle, Clock, BarChart3, PieChart, TrendingDown
+} from 'lucide-react';
 import { Navigate } from 'react-router-dom';
+import { adminApi, ideasApi, productsApi, communityApi } from '../lib/api';
 
 export function Admin() {
   const { profile } = useAuth();
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    entrepreneurs: 0,
-    investors: 0,
-    dealers: 0,
-    totalIdeas: 0,
-    totalProducts: 0,
-    totalInvestments: 0,
-    totalMessages: 0,
-    totalEvents: 0,
-    communityPosts: 0,
-  });
+  const [stats, setStats] = useState(null);
   const [recentUsers, setRecentUsers] = useState([]);
+  const [recentIdeas, setRecentIdeas] = useState([]);
+  const [recentInvestments, setRecentInvestments] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
+  const [allIdeas, setAllIdeas] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview'); // overview, users, ideas, investments
+  const [error, setError] = useState('');
 
   useEffect(() => {
     loadAdminData();
@@ -26,25 +26,49 @@ export function Admin() {
 
   const loadAdminData = async () => {
     try {
-      // For now, set placeholder stats since we don't have admin-specific API endpoints
-      // In a real implementation, you'd create admin-specific API endpoints
-      setStats({
-        totalUsers: 0,
-        entrepreneurs: 0,
-        investors: 0,
-        dealers: 0,
-        totalIdeas: 0,
-        totalProducts: 0,
-        totalInvestments: 0,
-        totalMessages: 0,
-        totalEvents: 0,
-        communityPosts: 0,
-      });
-      setRecentUsers([]);
+      setLoading(true);
+      const [statsData, usersData, ideasData, investmentsData, allUsersData, allIdeasData] = await Promise.all([
+        adminApi.getStats(),
+        adminApi.getRecentUsers(10),
+        adminApi.getRecentIdeas(10),
+        adminApi.getRecentInvestments(10),
+        adminApi.getAllUsers(100),
+        ideasApi.getIdeas(100),
+      ]);
+      
+      setStats(statsData.stats);
+      setRecentUsers(usersData.users || []);
+      setRecentIdeas(ideasData.ideas || []);
+      setRecentInvestments(investmentsData.investments || []);
+      setAllUsers(allUsersData.users || []);
+      setAllIdeas(allIdeasData.ideas || []);
     } catch (error) {
       console.error('Error loading admin data:', error);
+      setError('Failed to load admin data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteIdea = async (id) => {
+    if (!confirm('Are you sure you want to delete this idea?')) return;
+    try {
+      await adminApi.deleteIdea(id);
+      await loadAdminData();
+    } catch (error) {
+      console.error('Error deleting idea:', error);
+      alert('Failed to delete idea');
+    }
+  };
+
+  const handleDeleteProduct = async (id) => {
+    if (!confirm('Are you sure you want to delete this product?')) return;
+    try {
+      await adminApi.deleteProduct(id);
+      await loadAdminData();
+    } catch (error) {
+      console.error('Error deleting product:', error);
+      alert('Failed to delete product');
     }
   };
 
@@ -52,135 +76,297 @@ export function Admin() {
     return <Navigate to="/dashboard" />;
   }
 
-  const statCards = [
-    { label: 'Total Users', value: stats.totalUsers, icon: Users, color: 'bg-blue-500' },
-    { label: 'Entrepreneurs', value: stats.entrepreneurs, icon: Briefcase, color: 'bg-green-500' },
-    { label: 'Investors', value: stats.investors, icon: TrendingUp, color: 'bg-purple-500' },
-    { label: 'Dealers', value: stats.dealers, icon: Package, color: 'bg-orange-500' },
-    { label: 'Total Ideas', value: stats.totalIdeas, icon: Briefcase, color: 'bg-blue-400' },
-    { label: 'Total Products', value: stats.totalProducts, icon: Package, color: 'bg-green-400' },
-    { label: 'Investments', value: stats.totalInvestments, icon: TrendingUp, color: 'bg-purple-400' },
-    { label: 'Messages', value: stats.totalMessages, icon: MessageSquare, color: 'bg-orange-400' },
-    { label: 'Events', value: stats.totalEvents, icon: Calendar, color: 'bg-red-400' },
-    { label: 'Community Posts', value: stats.communityPosts, icon: MessageSquare, color: 'bg-pink-400' },
-  ];
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+          <Activity className="w-12 h-12 animate-spin mx-auto mb-4" style={{ color: 'var(--accent-purple)' }} />
+          <p style={{ color: 'var(--text-secondary)' }}>Loading admin dashboard...</p>
+        </div>
       </div>
     );
   }
 
+  const statCards = [
+    { label: 'Total Users', value: stats?.totalUsers || 0, icon: Users, color: 'from-blue-500 to-cyan-500', change: '+12%' },
+    { label: 'Entrepreneurs', value: stats?.entrepreneurs || 0, icon: Briefcase, color: 'from-purple-500 to-pink-500', change: '+8%' },
+    { label: 'Investors', value: stats?.investors || 0, icon: TrendingUp, color: 'from-green-500 to-teal-500', change: '+15%' },
+    { label: 'Dealers', value: stats?.dealers || 0, icon: Package, color: 'from-orange-500 to-amber-500', change: '+5%' },
+    { label: 'Total Ideas', value: stats?.totalIdeas || 0, icon: Briefcase, color: 'from-violet-500 to-purple-500', change: '+20%' },
+    { label: 'Active Ideas', value: stats?.activeIdeas || 0, icon: Activity, color: 'from-cyan-500 to-blue-500', change: '+10%' },
+    { label: 'Total Products', value: stats?.totalProducts || 0, icon: Package, color: 'from-amber-500 to-yellow-500', change: '+7%' },
+    { label: 'Investments', value: stats?.totalInvestments || 0, icon: DollarSign, color: 'from-green-500 to-emerald-500', change: '+25%' },
+    { label: 'Investment Amount', value: `$${(stats?.totalInvestmentAmount || 0).toLocaleString()}`, icon: TrendingUp, color: 'from-purple-500 to-pink-500', change: '+30%' },
+    { label: 'Messages', value: stats?.totalMessages || 0, icon: MessageSquare, color: 'from-blue-500 to-indigo-500', change: '+18%' },
+    { label: 'Events', value: stats?.totalEvents || 0, icon: Calendar, color: 'from-pink-500 to-rose-500', change: '+3%' },
+    { label: 'Community Posts', value: stats?.communityPosts || 0, icon: Users, color: 'from-cyan-500 to-teal-500', change: '+22%' },
+  ];
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center gap-3">
-        <Shield className="text-blue-600" size={40} />
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Platform management and analytics</p>
-        </div>
-      </div>
-
-      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-start gap-3">
-        <AlertCircle className="text-yellow-600 flex-shrink-0" size={20} />
-        <div>
-          <h3 className="font-semibold text-yellow-900 mb-1">Admin Access</h3>
-          <p className="text-sm text-yellow-700">
-            You have full access to platform data and management tools. Use responsibly.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {statCards.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl p-6 shadow-md border border-gray-100">
-            <div className={`${stat.color} p-3 rounded-lg inline-block mb-3`}>
-              <stat.icon className="text-white" size={24} />
+          <div className="flex items-center gap-3 mb-2">
+            <div 
+              className="w-12 h-12 rounded-2xl flex items-center justify-center"
+              style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', boxShadow: '0 4px 20px rgba(239,68,68,0.3)' }}
+            >
+              <Shield size={24} className="text-white" />
             </div>
-            <p className="text-gray-600 text-sm mb-1">{stat.label}</p>
-            <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
+            <div>
+              <h1 className="text-3xl font-bold gradient-text">Admin Dashboard</h1>
+              <p style={{ color: 'var(--text-muted)' }}>Monitor and manage platform activity</p>
+            </div>
           </div>
+        </div>
+        <button
+          onClick={loadAdminData}
+          className="btn-secondary flex items-center gap-2"
+        >
+          <Activity size={16} />
+          Refresh Data
+        </button>
+      </div>
+
+      {error && (
+        <div className="card p-4 flex items-center gap-3" style={{ borderColor: 'rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.1)' }}>
+          <AlertCircle size={20} style={{ color: '#ef4444' }} />
+          <p style={{ color: '#fca5a5' }}>{error}</p>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        {[
+          { id: 'overview', label: 'Overview', icon: BarChart3 },
+          { id: 'users', label: 'Users', icon: Users },
+          { id: 'ideas', label: 'Ideas', icon: Briefcase },
+          { id: 'investments', label: 'Investments', icon: DollarSign },
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`filter-tab ${activeTab === tab.id ? 'active' : ''}`}
+          >
+            <tab.icon size={16} />
+            {tab.label}
+          </button>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-md border border-gray-100">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-xl font-bold text-gray-900">Recent Users</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Verified</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Joined</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {recentUsers.map((user) => (
-                <tr key={user.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
+      {/* Overview Tab */}
+      {activeTab === 'overview' && (
+        <>
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {statCards.map((stat, idx) => (
+              <div key={idx} className="card p-5 hover:scale-105 transition-transform duration-200">
+                <div className="flex items-start justify-between mb-3">
+                  <div 
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br ${stat.color}`}
+                  >
+                    <stat.icon size={18} className="text-white" />
+                  </div>
+                  <span className="text-xs font-semibold px-2 py-1 rounded-full" style={{ 
+                    background: stat.change.startsWith('+') ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
+                    color: stat.change.startsWith('+') ? '#6ee7b7' : '#fca5a5'
+                  }}>
+                    {stat.change}
+                  </span>
+                </div>
+                <div className="stat-value text-2xl mb-1">{stat.value}</div>
+                <div className="stat-label">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Recent Activity */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Recent Users */}
+            <div className="card p-6">
+              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                <Users size={20} style={{ color: 'var(--accent-cyan)' }} />
+                Recent Users
+              </h3>
+              <div className="space-y-3">
+                {recentUsers.slice(0, 5).map(user => (
+                  <div key={user.id} className="flex items-center justify-between p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
                     <div className="flex items-center gap-3">
-                      {user.avatar_url ? (
-                        <img src={user.avatar_url} alt="" className="w-10 h-10 rounded-full" />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                          <Users size={20} className="text-blue-600" />
-                        </div>
-                      )}
-                      <span className="font-medium text-gray-900">{user.full_name || 'User'}</span>
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--gradient-brand)' }}>
+                        <User size={16} className="text-white" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{user.full_name}</p>
+                        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{user.email}</p>
+                      </div>
                     </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{user.email}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium capitalize">
+                    <span className={`badge badge-${user.role === 'entrepreneur' ? 'purple' : user.role === 'investor' ? 'green' : 'amber'}`}>
                       {user.role}
                     </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      user.verified ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'
-                    }`}>
-                      {user.verified ? 'Yes' : 'No'}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Recent Ideas */}
+            <div className="card p-6">
+              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                <Briefcase size={20} style={{ color: 'var(--accent-purple)' }} />
+                Recent Ideas
+              </h3>
+              <div className="space-y-3">
+                {recentIdeas.slice(0, 5).map(idea => (
+                  <div key={idea.id} className="flex items-center justify-between p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm truncate" style={{ color: 'var(--text-primary)' }}>{idea.title}</p>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        ${idea.funding_received?.toLocaleString()} / ${idea.funding_goal?.toLocaleString()}
+                      </p>
+                    </div>
+                    <span className={`badge badge-${idea.status === 'active' ? 'green' : idea.status === 'funded' ? 'cyan' : 'red'}`}>
+                      {idea.status}
                     </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {new Date(user.created_at).toLocaleDateString()}
-                  </td>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Users Tab */}
+      {activeTab === 'users' && (
+        <div className="card p-6">
+          <h3 className="text-xl font-bold mb-4">All Users</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Name</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Email</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Role</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Joined</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {allUsers.map(user => (
+                  <tr key={user.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td className="py-3 px-4">
+                      <p className="font-medium" style={{ color: 'var(--text-primary)' }}>{user.full_name}</p>
+                    </td>
+                    <td className="py-3 px-4" style={{ color: 'var(--text-secondary)' }}>{user.email}</td>
+                    <td className="py-3 px-4">
+                      <span className={`badge badge-${user.role === 'entrepreneur' ? 'purple' : user.role === 'investor' ? 'green' : 'amber'}`}>
+                        {user.role}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-sm" style={{ color: 'var(--text-muted)' }}>
+                      {new Date(user.created_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-8 text-white shadow-lg">
-          <Users size={32} className="mb-4" />
-          <h3 className="text-2xl font-bold mb-2">User Management</h3>
-          <p className="text-blue-100 mb-6">
-            View, verify, and manage all users on the platform
-          </p>
-          <button className="px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition-colors">
-            Manage Users
-          </button>
+      {/* Ideas Tab */}
+      {activeTab === 'ideas' && (
+        <div className="card p-6">
+          <h3 className="text-xl font-bold mb-4">All Ideas</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Title</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Industry</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Funding</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Status</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allIdeas.map(idea => (
+                  <tr key={idea.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td className="py-3 px-4">
+                      <p className="font-medium" style={{ color: 'var(--text-primary)' }}>{idea.title}</p>
+                    </td>
+                    <td className="py-3 px-4" style={{ color: 'var(--text-secondary)' }}>{idea.industry}</td>
+                    <td className="py-3 px-4">
+                      <div className="text-sm">
+                        <p style={{ color: 'var(--text-primary)' }}>${idea.funding_received?.toLocaleString()}</p>
+                        <p style={{ color: 'var(--text-muted)' }}>of ${idea.funding_goal?.toLocaleString()}</p>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`badge badge-${idea.status === 'active' ? 'green' : idea.status === 'funded' ? 'cyan' : 'red'}`}>
+                        {idea.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <button
+                        onClick={() => handleDeleteIdea(idea.id)}
+                        className="p-2 rounded-lg transition-colors"
+                        style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.2)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
+      )}
 
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-8 text-white shadow-lg">
-          <TrendingUp size={32} className="mb-4" />
-          <h3 className="text-2xl font-bold mb-2">Analytics</h3>
-          <p className="text-purple-100 mb-6">
-            View detailed analytics and platform performance metrics
-          </p>
-          <button className="px-6 py-3 bg-white text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition-colors">
-            View Analytics
-          </button>
+      {/* Investments Tab */}
+      {activeTab === 'investments' && (
+        <div className="card p-6">
+          <h3 className="text-xl font-bold mb-4">Recent Investments</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Investor</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Idea</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Amount</th>
+                  <th className="text-left py-3 px-4 text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentInvestments.map(investment => (
+                  <tr key={investment.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td className="py-3 px-4">
+                      <p className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                        {investment.investor_id?.full_name || 'Unknown'}
+                      </p>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {investment.investor_id?.email}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4" style={{ color: 'var(--text-secondary)' }}>
+                      {investment.idea_id?.title || 'Unknown Idea'}
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-semibold" style={{ color: 'var(--accent-green)' }}>
+                        ${investment.amount?.toLocaleString()}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4 text-sm" style={{ color: 'var(--text-muted)' }}>
+                      {new Date(investment.created_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { Recommendations } from './pages/Recommendations';
 import { Partnerships } from './pages/Partnerships';
 import { AddProduct } from './pages/AddProduct';
 import { SkillMatcher } from './pages/SkillMatcher';
+import { Notifications } from './pages/Notifications';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -31,7 +32,7 @@ function PrivateRoute({ children }) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderColor: '#7c3aed' }}></div>
       </div>
     );
   }
@@ -45,7 +46,7 @@ function RoleRoute({ roles, children }) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderColor: '#7c3aed' }}></div>
       </div>
     );
   }
@@ -264,6 +265,17 @@ function App() {
               <PrivateRoute>
                 <Layout>
                   <Messages />
+                </Layout>
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/notifications"
+            element={
+              <PrivateRoute>
+                <Layout>
+                  <Notifications />
                 </Layout>
               </PrivateRoute>
             }

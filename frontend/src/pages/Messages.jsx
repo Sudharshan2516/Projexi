@@ -94,24 +94,25 @@ export function Messages() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderColor: '#7c3aed' }}></div>
       </div>
     );
   }
 
   return (
     <div className="h-[calc(100vh-12rem)]">
-      <h1 className="text-3xl font-bold text-gray-900 mb-6">Messages</h1>
+      <h1 className="text-3xl font-bold mb-6" style={{ color: '#ffffff' }}>Messages</h1>
 
-      <div className="bg-white rounded-xl shadow-md border border-gray-100 h-full flex overflow-hidden">
-        <div className="w-80 border-r border-gray-200 flex flex-col">
-          <div className="p-4 border-b border-gray-200">
+      <div className="rounded-xl h-full flex overflow-hidden" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        {/* Sidebar */}
+        <div className="w-80 flex flex-col" style={{ borderRight: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="p-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2" size={16} style={{ color: '#64748b' }} />
               <input
                 type="text"
                 placeholder="Search conversations..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                className="input-field pl-9 py-2 text-sm"
               />
             </div>
           </div>
@@ -119,35 +120,47 @@ export function Messages() {
           <div className="flex-1 overflow-y-auto">
             {conversations.length === 0 ? (
               <div className="p-8 text-center">
-                <User className="mx-auto text-gray-400 mb-3" size={48} />
-                <p className="text-gray-600">No conversations yet</p>
+                <User className="mx-auto mb-3" size={48} style={{ color: '#475569' }} />
+                <p style={{ color: '#64748b' }}>No conversations yet</p>
               </div>
             ) : (
               conversations.map((conv) => (
                 <button
                   key={conv.userId}
                   onClick={() => setSelectedConversation(conv.userId)}
-                  className={`w-full p-4 flex items-start gap-3 border-b border-gray-100 hover:bg-gray-50 transition-colors ${
-                    selectedConversation === conv.userId ? 'bg-blue-50' : ''
-                  }`}
+                  className="w-full p-4 flex items-start gap-3 transition-colors duration-200 text-left"
+                  style={{
+                    borderBottom: '1px solid rgba(255,255,255,0.04)',
+                    background: selectedConversation === conv.userId
+                      ? 'linear-gradient(135deg, rgba(124,58,237,0.2), rgba(6,182,212,0.08))'
+                      : 'transparent',
+                  }}
+                  onMouseEnter={e => {
+                    if (selectedConversation !== conv.userId)
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                  }}
+                  onMouseLeave={e => {
+                    if (selectedConversation !== conv.userId)
+                      e.currentTarget.style.background = 'transparent';
+                  }}
                 >
                   {conv.userAvatar ? (
-                    <img src={conv.userAvatar} alt="" className="w-12 h-12 rounded-full" />
+                    <img src={conv.userAvatar} alt="" className="w-12 h-12 rounded-full flex-shrink-0" />
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                      <User size={20} className="text-blue-600" />
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'var(--gradient-brand)' }}>
+                      <User size={20} className="text-white" />
                     </div>
                   )}
-                  <div className="flex-1 text-left min-w-0">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
-                      <h3 className="font-semibold text-gray-900 truncate">{conv.userName}</h3>
+                      <h3 className="font-semibold truncate" style={{ color: '#ffffff' }}>{conv.userName}</h3>
                       {conv.unreadCount > 0 && (
-                        <span className="w-5 h-5 bg-blue-600 text-white text-xs rounded-full flex items-center justify-center">
+                        <span className="w-5 h-5 text-white text-xs rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#7c3aed' }}>
                           {conv.unreadCount}
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-gray-600 truncate">{conv.lastMessage}</p>
+                    <p className="text-sm truncate" style={{ color: '#64748b' }}>{conv.lastMessage}</p>
                   </div>
                 </button>
               ))
@@ -155,6 +168,7 @@ export function Messages() {
           </div>
         </div>
 
+        {/* Message Area */}
         <div className="flex-1 flex flex-col">
           {selectedConversation ? (
             <>
@@ -165,17 +179,17 @@ export function Messages() {
                     className={`flex ${msg.sender_id === profile?.id ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-md px-4 py-3 rounded-lg ${
+                      className="max-w-md px-4 py-3 rounded-xl"
+                      style={
                         msg.sender_id === profile?.id
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 text-gray-900'
-                      }`}
+                          ? { background: 'linear-gradient(135deg, #7c3aed, #06b6d4)', color: '#ffffff' }
+                          : { background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.08)', color: '#cbd5e1' }
+                      }
                     >
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                       <p
-                        className={`text-xs mt-1 ${
-                          msg.sender_id === profile?.id ? 'text-blue-100' : 'text-gray-500'
-                        }`}
+                        className="text-xs mt-1"
+                        style={{ color: msg.sender_id === profile?.id ? 'rgba(255,255,255,0.65)' : '#64748b' }}
                       >
                         {new Date(msg.created_at).toLocaleTimeString('en-US', {
                           hour: '2-digit',
@@ -187,19 +201,19 @@ export function Messages() {
                 ))}
               </div>
 
-              <form onSubmit={handleSendMessage} className="p-4 border-t border-gray-200">
+              <form onSubmit={handleSendMessage} className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                 <div className="flex gap-3">
                   <input
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Type a message..."
-                    className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    className="input-field flex-1"
                   />
                   <button
                     type="submit"
                     disabled={!newMessage.trim()}
-                    className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="btn-primary px-4 py-3"
                   >
                     <Send size={20} />
                   </button>
@@ -209,8 +223,8 @@ export function Messages() {
           ) : (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center">
-                <User className="mx-auto text-gray-400 mb-3" size={64} />
-                <p className="text-gray-600">Select a conversation to start messaging</p>
+                <User className="mx-auto mb-3" size={64} style={{ color: '#334155' }} />
+                <p style={{ color: '#64748b' }}>Select a conversation to start messaging</p>
               </div>
             </div>
           )}

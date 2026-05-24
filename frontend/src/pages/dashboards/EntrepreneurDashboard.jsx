@@ -24,8 +24,10 @@ export function EntrepreneurDashboard() {
   const loadDashboardData = async () => {
     if (!profile) return;
     try {
-      const { ideas } = await ideasApi.getIdeas(50);
-      const userIdeas = (ideas || []).filter(i => i.entrepreneur_id === profile.id);
+      // Fetch ideas directly for this entrepreneur
+      const { ideas } = await ideasApi.getIdeasByEntrepreneur(profile.id, 50);
+      console.log('Entrepreneur ideas:', ideas);
+      
       let connections = [];
       try {
         const data = await connectionsApi.getConnections(profile.id);
@@ -33,11 +35,11 @@ export function EntrepreneurDashboard() {
       } catch {}
       const acceptedConnections = connections.filter(c => c.status === 'accepted');
 
-      setIdeas(userIdeas.slice(0, 5));
+      setIdeas((ideas || []).slice(0, 5));
       setStats({
-        totalIdeas: userIdeas.length,
-        totalViews: userIdeas.reduce((sum, idea) => sum + (idea.views || 0), 0),
-        totalFunding: userIdeas.reduce((sum, idea) => sum + (Number(idea.funding_received) || 0), 0),
+        totalIdeas: (ideas || []).length,
+        totalViews: (ideas || []).reduce((sum, idea) => sum + (idea.views || 0), 0),
+        totalFunding: (ideas || []).reduce((sum, idea) => sum + (Number(idea.funding_received) || 0), 0),
         activeConnections: acceptedConnections.length,
       });
     } catch (error) {

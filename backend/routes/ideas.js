@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   getIdeas,
+  getIdeasByEntrepreneur,
   createIdea,
   getIdeaById,
   updateIdea,
@@ -13,7 +14,15 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 50;
-    const ideas = await getIdeas(limit);
+    const entrepreneurId = req.query.entrepreneur_id;
+    
+    let ideas;
+    if (entrepreneurId) {
+      ideas = await getIdeasByEntrepreneur(entrepreneurId, limit);
+    } else {
+      ideas = await getIdeas(limit);
+    }
+    
     res.json({ ideas });
   } catch (error) {
     console.error('Get ideas error:', error);

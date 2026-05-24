@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { User, MapPin, Phone } from 'lucide-react';
+import { User, MapPin, Phone, Shield, Star, CheckCircle, Clock } from 'lucide-react';
 
 export function Settings() {
   const { profile, updateProfile } = useAuth();
@@ -12,6 +12,7 @@ export function Settings() {
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,113 +21,161 @@ export function Settings() {
 
     try {
       await updateProfile(formData);
+      setIsSuccess(true);
       setMessage('Profile updated successfully!');
     } catch (error) {
-      setMessage('Failed to update profile');
+      setIsSuccess(false);
+      setMessage('Failed to update profile. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-3xl mx-auto space-y-6 animate-fade-in">
+      {/* Page Header */}
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-        <p className="text-gray-600 mt-1">Manage your account and profile settings</p>
+        <h1
+          className="text-3xl font-black mb-1"
+          style={{ fontFamily: 'Syne, sans-serif', color: 'var(--text-primary)' }}
+        >
+          Settings
+        </h1>
+        <p style={{ color: 'var(--text-secondary)' }}>Manage your account and profile settings</p>
       </div>
 
-      <div className="bg-white rounded-xl shadow-md border border-gray-100">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-xl font-bold text-gray-900">Profile Information</h2>
+      {/* Profile Information Card */}
+      <div
+        className="rounded-2xl overflow-hidden"
+        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+      >
+        {/* Card Header */}
+        <div
+          className="px-6 py-4 flex items-center gap-2"
+          style={{
+            background: 'linear-gradient(135deg, rgba(124,58,237,0.12), rgba(6,182,212,0.06))',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+          }}
+        >
+          <User size={16} style={{ color: '#a78bfa' }} />
+          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+            Profile Information
+          </h2>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          <div className="flex items-center gap-6">
+          {/* Avatar + Identity */}
+          <div className="flex items-center gap-5">
             {profile?.avatar_url ? (
-              <img src={profile.avatar_url} alt="" className="w-24 h-24 rounded-full" />
+              <img
+                src={profile.avatar_url}
+                alt=""
+                className="w-20 h-20 rounded-2xl object-cover glow-ring"
+              />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center">
-                <User size={32} className="text-blue-600" />
+              <div
+                className="w-20 h-20 rounded-2xl flex items-center justify-center flex-shrink-0"
+                style={{ background: 'var(--gradient-brand)' }}
+              >
+                <User size={32} className="text-white" />
               </div>
             )}
             <div>
-              <h3 className="font-semibold text-gray-900 mb-1">{profile?.full_name || 'User'}</h3>
-              <p className="text-sm text-gray-600 mb-2">{profile?.email}</p>
-              <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium capitalize">
+              <h3 className="font-bold text-lg mb-0.5" style={{ color: 'var(--text-primary)' }}>
+                {profile?.full_name || 'User'}
+              </h3>
+              <p className="text-sm mb-2" style={{ color: 'var(--text-muted)' }}>
+                {profile?.email}
+              </p>
+              <span
+                className="inline-block text-xs font-semibold px-3 py-1 rounded-full capitalize"
+                style={{
+                  background: 'rgba(124,58,237,0.2)',
+                  border: '1px solid rgba(124,58,237,0.4)',
+                  color: '#c4b5fd',
+                }}
+              >
                 {profile?.role}
               </span>
             </div>
           </div>
 
+          {/* Full Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>
               Full Name
             </label>
             <input
               type="text"
               value={formData.full_name}
               onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              className="input-field"
               placeholder="Your full name"
             />
           </div>
 
+          {/* Bio */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>
               Bio
             </label>
             <textarea
               value={formData.bio}
               onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
               rows={4}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
+              className="input-field resize-none"
               placeholder="Tell us about yourself..."
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Location + Phone */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                <MapPin size={16} className="inline mr-1" />
-                Location
+              <label className="flex items-center gap-1.5 text-sm font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>
+                <MapPin size={13} /> Location
               </label>
               <input
                 type="text"
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                className="input-field"
                 placeholder="City, Country"
               />
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                <Phone size={16} className="inline mr-1" />
-                Phone
+              <label className="flex items-center gap-1.5 text-sm font-semibold mb-2" style={{ color: 'var(--text-secondary)' }}>
+                <Phone size={13} /> Phone
               </label>
               <input
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                className="input-field"
                 placeholder="+1 (555) 123-4567"
               />
             </div>
           </div>
 
+          {/* Feedback Message */}
           {message && (
-            <div className={`p-4 rounded-lg ${
-              message.includes('success') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
-            }`}>
+            <div
+              className="p-4 rounded-xl text-sm font-medium"
+              style={{
+                background: isSuccess ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+                border: `1px solid ${isSuccess ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                color: isSuccess ? '#6ee7b7' : '#fca5a5',
+              }}
+            >
               {message}
             </div>
           )}
 
+          {/* Submit */}
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="btn-primary"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
@@ -134,20 +183,74 @@ export function Settings() {
         </form>
       </div>
 
-      <div className="bg-white rounded-xl shadow-md border border-gray-100 p-6">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Account Status</h2>
-        <div className="space-y-3">
+      {/* Account Status Card */}
+      <div
+        className="rounded-2xl overflow-hidden"
+        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+      >
+        <div
+          className="px-6 py-4 flex items-center gap-2"
+          style={{
+            background: 'linear-gradient(135deg, rgba(16,185,129,0.1), rgba(6,182,212,0.06))',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+          }}
+        >
+          <Shield size={16} style={{ color: '#6ee7b7' }} />
+          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+            Account Status
+          </h2>
+        </div>
+
+        <div className="p-6 space-y-4">
+          {/* Verification Status */}
           <div className="flex items-center justify-between">
-            <span className="text-gray-700">Verification Status</span>
-            <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-              profile?.verified ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-            }`}>
-              {profile?.verified ? 'Verified' : 'Pending'}
+            <div className="flex items-center gap-2">
+              {profile?.verified
+                ? <CheckCircle size={16} style={{ color: '#10b981' }} />
+                : <Clock size={16} style={{ color: '#f59e0b' }} />
+              }
+              <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                Verification Status
+              </span>
+            </div>
+            <span
+              className="px-3 py-1 rounded-full text-xs font-semibold"
+              style={{
+                background: profile?.verified ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
+                border: `1px solid ${profile?.verified ? 'rgba(16,185,129,0.35)' : 'rgba(245,158,11,0.35)'}`,
+                color: profile?.verified ? '#6ee7b7' : '#fcd34d',
+              }}
+            >
+              {profile?.verified ? '✓ Verified' : 'Pending'}
             </span>
           </div>
+
+          {/* Divider */}
+          <div style={{ height: '1px', background: 'rgba(255,255,255,0.06)' }} />
+
+          {/* Credibility Score */}
           <div className="flex items-center justify-between">
-            <span className="text-gray-700">Credibility Score</span>
-            <span className="text-2xl font-bold text-blue-600">{profile?.rating || 0}/100</span>
+            <div className="flex items-center gap-2">
+              <Star size={16} style={{ color: '#a78bfa' }} />
+              <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                Credibility Score
+              </span>
+            </div>
+            <span
+              className="text-2xl font-black"
+              style={{ color: '#a78bfa', fontFamily: 'Syne, sans-serif' }}
+            >
+              {profile?.rating || 0}
+              <span className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>/100</span>
+            </span>
+          </div>
+
+          {/* Score bar */}
+          <div className="progress-bar">
+            <div
+              className="progress-fill"
+              style={{ width: `${profile?.rating || 0}%` }}
+            />
           </div>
         </div>
       </div>

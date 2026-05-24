@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+ const mongoose = require('mongoose');
 
 const IdeaSchema = new mongoose.Schema(
   {
@@ -31,6 +31,31 @@ const IdeaSchema = new mongoose.Schema(
       type: String,
       required: true,
       ref: 'Profile',
+    },
+    stage: {
+      type: String,
+      default: '',
+    },
+    market_size: {
+      type: String,
+      default: '',
+    },
+    traction: {
+      type: String,
+      default: '',
+    },
+    blind_pitch: {
+      type: Boolean,
+      default: false,
+    },
+    phases: [{
+      name: String,
+      amount: Number,
+      description: String,
+    }],
+    views: {
+      type: Number,
+      default: 0,
     },
   },
   {

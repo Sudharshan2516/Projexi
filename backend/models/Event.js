@@ -18,6 +18,19 @@ const EventSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    image_url: {
+      type: String,
+      default: '',
+    },
+    event_type: {
+      type: String,
+      enum: ['summit', 'workshop', 'networking', 'webinar', 'demo-day', 'other'],
+      default: 'other',
+    },
+    max_attendees: {
+      type: Number,
+      default: 0,
+    },
     organizer_id: {
       type: String,
       required: true,

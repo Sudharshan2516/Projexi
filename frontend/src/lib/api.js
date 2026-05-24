@@ -207,6 +207,12 @@ export const messagesApi = {
 
 // Ideas API
 export const ideasApi = {
+  getIdeasByEntrepreneur: async (entrepreneurId, limit = 50) => {
+    const response = await fetch(`${API_BASE_URL}/ideas?entrepreneur_id=${entrepreneurId}&limit=${limit}`);
+    if (!response.ok) throw new Error('Failed to get ideas');
+    return response.json();
+  },
+
   getIdeas: async (limit = 50) => {
     const response = await fetch(`${API_BASE_URL}/ideas?limit=${limit}`);
     if (!response.ok) throw new Error('Failed to get ideas');
@@ -361,6 +367,112 @@ export const investmentsApi = {
       body: JSON.stringify(data),
     });
     if (!response.ok) throw new Error('Failed to create investment');
+    return response.json();
+  },
+};
+
+// Notifications API
+export const notificationsApi = {
+  getNotifications: async (userId, limit = 50) => {
+    const response = await fetch(`${API_BASE_URL}/notifications/user/${userId}?limit=${limit}`);
+    if (!response.ok) throw new Error('Failed to get notifications');
+    return response.json();
+  },
+
+  getUnreadCount: async (userId) => {
+    const response = await fetch(`${API_BASE_URL}/notifications/user/${userId}/unread-count`);
+    if (!response.ok) throw new Error('Failed to get unread count');
+    return response.json();
+  },
+
+  markAsRead: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/notifications/${id}/read`, {
+      method: 'PUT',
+    });
+    if (!response.ok) throw new Error('Failed to mark notification as read');
+    return response.json();
+  },
+
+  markAllAsRead: async (userId) => {
+    const response = await fetch(`${API_BASE_URL}/notifications/user/${userId}/read-all`, {
+      method: 'PUT',
+    });
+    if (!response.ok) throw new Error('Failed to mark all notifications as read');
+    return response.json();
+  },
+
+  deleteNotification: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/notifications/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete notification');
+    return response.json();
+  },
+};
+
+// Admin API
+export const adminApi = {
+  getStats: async () => {
+    const response = await fetch(`${API_BASE_URL}/admin/stats`);
+    if (!response.ok) throw new Error('Failed to get admin stats');
+    return response.json();
+  },
+
+  getRecentUsers: async (limit = 10) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users/recent?limit=${limit}`);
+    if (!response.ok) throw new Error('Failed to get recent users');
+    return response.json();
+  },
+
+  getAllUsers: async (limit = 100) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users?limit=${limit}`);
+    if (!response.ok) throw new Error('Failed to get all users');
+    return response.json();
+  },
+
+  getRecentIdeas: async (limit = 10) => {
+    const response = await fetch(`${API_BASE_URL}/admin/ideas/recent?limit=${limit}`);
+    if (!response.ok) throw new Error('Failed to get recent ideas');
+    return response.json();
+  },
+
+  getRecentInvestments: async (limit = 10) => {
+    const response = await fetch(`${API_BASE_URL}/admin/investments/recent?limit=${limit}`);
+    if (!response.ok) throw new Error('Failed to get recent investments');
+    return response.json();
+  },
+
+  updateUser: async (id, updates) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    });
+    if (!response.ok) throw new Error('Failed to update user');
+    return response.json();
+  },
+
+  deleteIdea: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/admin/ideas/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete idea');
+    return response.json();
+  },
+
+  deleteProduct: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/admin/products/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete product');
+    return response.json();
+  },
+
+  deletePost: async (id) => {
+    const response = await fetch(`${API_BASE_URL}/admin/posts/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Failed to delete post');
     return response.json();
   },
 };
