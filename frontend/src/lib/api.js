@@ -412,67 +412,126 @@ export const notificationsApi = {
 
 // Admin API
 export const adminApi = {
-  getStats: async () => {
-    const response = await fetch(`${API_BASE_URL}/admin/stats`);
+  getStats: async (token) => {
+    const response = await fetch(`${API_BASE_URL}/admin/stats`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     if (!response.ok) throw new Error('Failed to get admin stats');
     return response.json();
   },
 
-  getRecentUsers: async (limit = 10) => {
-    const response = await fetch(`${API_BASE_URL}/admin/users/recent?limit=${limit}`);
+  getRecentUsers: async (token, limit = 10) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users/recent?limit=${limit}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     if (!response.ok) throw new Error('Failed to get recent users');
     return response.json();
   },
 
-  getAllUsers: async (limit = 100) => {
-    const response = await fetch(`${API_BASE_URL}/admin/users?limit=${limit}`);
+  getAllUsers: async (token, limit = 100) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users?limit=${limit}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     if (!response.ok) throw new Error('Failed to get all users');
     return response.json();
   },
 
-  getRecentIdeas: async (limit = 10) => {
-    const response = await fetch(`${API_BASE_URL}/admin/ideas/recent?limit=${limit}`);
+  getRecentIdeas: async (token, limit = 10) => {
+    const response = await fetch(`${API_BASE_URL}/admin/ideas/recent?limit=${limit}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     if (!response.ok) throw new Error('Failed to get recent ideas');
     return response.json();
   },
 
-  getRecentInvestments: async (limit = 10) => {
-    const response = await fetch(`${API_BASE_URL}/admin/investments/recent?limit=${limit}`);
+  getRecentInvestments: async (token, limit = 10) => {
+    const response = await fetch(`${API_BASE_URL}/admin/investments/recent?limit=${limit}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
     if (!response.ok) throw new Error('Failed to get recent investments');
     return response.json();
   },
 
-  updateUser: async (id, updates) => {
+  updateUser: async (token, id, updates) => {
     const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(updates),
     });
     if (!response.ok) throw new Error('Failed to update user');
     return response.json();
   },
 
-  deleteIdea: async (id) => {
+  deleteIdea: async (token, id) => {
     const response = await fetch(`${API_BASE_URL}/admin/ideas/${id}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) throw new Error('Failed to delete idea');
     return response.json();
   },
 
-  deleteProduct: async (id) => {
+  deleteProduct: async (token, id) => {
     const response = await fetch(`${API_BASE_URL}/admin/products/${id}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) throw new Error('Failed to delete product');
     return response.json();
   },
 
-  deletePost: async (id) => {
+  deletePost: async (token, id) => {
     const response = await fetch(`${API_BASE_URL}/admin/posts/${id}`, {
       method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) throw new Error('Failed to delete post');
+    return response.json();
+  },
+
+  verifyUser: async (token, id) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users/${id}/verify`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error('Failed to verify user');
+    return response.json();
+  },
+
+  unverifyUser: async (token, id) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users/${id}/unverify`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error('Failed to unverify user');
+    return response.json();
+  },
+
+  getPendingVerificationUsers: async (token, limit = 50) => {
+    const response = await fetch(`${API_BASE_URL}/admin/users/pending-verification?limit=${limit}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error('Failed to get pending verification users');
+    return response.json();
+  },
+
+  migrateAdminVerification: async (token) => {
+    const response = await fetch(`${API_BASE_URL}/admin/migrate-admin-verification`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error('Failed to migrate admin verification');
+    return response.json();
+  },
+
+  debugDatabaseStatus: async (token) => {
+    const response = await fetch(`${API_BASE_URL}/admin/debug/database-status`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error('Failed to get database status');
     return response.json();
   },
 };

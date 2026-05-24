@@ -40,6 +40,9 @@ async function createProfile(data) {
   const profile = new Profile({
     ...data,
     password: hashedPassword,
+    // Auto-verify admin users
+    verified: role === 'admin' ? true : false,
+    verified_at: role === 'admin' ? new Date() : null,
   });
   return profile.save();
 }
@@ -523,6 +526,8 @@ async function getAdminStats() {
     communityPosts,
     activeIdeas,
     fundedIdeas,
+    verifiedUsers,
+    pendingVerification,
   ] = await Promise.all([
     Profile.countDocuments(),
     Profile.countDocuments({ role: 'entrepreneur' }),
@@ -536,6 +541,8 @@ async function getAdminStats() {
     CommunityPost.countDocuments(),
     Idea.countDocuments({ status: 'active' }),
     Idea.countDocuments({ status: 'funded' }),
+    Profile.countDocuments({ verified: true }),
+    Profile.countDocuments({ verified: false, role: { $ne: 'admin' } }), // Exclude admin from pending
   ]);
   
   // Calculate total investment amount
@@ -558,6 +565,8 @@ async function getAdminStats() {
     communityPosts,
     activeIdeas,
     fundedIdeas,
+    verifiedUsers,
+    pendingVerification,
   };
 }
 
@@ -586,9 +595,9 @@ async function getRecentInvestments(limit = 10) {
     .populate('idea_id', 'title');
 }
 
-async function getAllProfiles(limit = 100) {
+async function getAllProfiles(limit = 100, filter = {}) {
   await initDB();
-  return Profile.find()
+  return Profile.find(filter)
     .sort({ created_at: -1 })
     .limit(limit)
     .select('-password');

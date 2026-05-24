@@ -42,6 +42,15 @@ const ProfileSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    verified_at: {
+      type: Date,
+      default: null,
+    },
+    verified_by: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Profile',
+      default: null,
+    },
     rating: {
       type: Number,
       default: 0,
